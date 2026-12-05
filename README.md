@@ -4,7 +4,13 @@
 
 > MVP built for the **Colosseum Crypto World's Fair — Zcash Track**
 
-ShieldGive demonstrates a privacy-focused donation workflow using **shielded Zcash transactions** and a Solana proof layer. The public demo clearly separates deterministic mock processing from planned live Zcash detection and Solana minting.
+ShieldGive demonstrates a privacy-focused donation workflow using **shielded Zcash transactions** and a Solana proof layer. The public demo clearly separates deterministic mock processing from live Zcash detection and Solana minting.
+
+## Status
+
+- ✅ **Live end-to-end proof executed (2026-11-20):** a real shielded Zcash donation (regtest) was detected by the agent, correlated by its memo, and minted as an NFT on Solana devnet — verified independently via devnet RPC. Full evidence: [live-proof/LIVE_PROOF.md](live-proof/LIVE_PROOF.md)
+- 🌐 **Public demo:** https://shield-give.vercel.app — runs in clearly labeled demo mode (mock Zcash/Solana). Live mode is configured via `backend/.env`; see [docs/LIVE_SETUP.md](docs/LIVE_SETUP.md).
+- 🚧 Originally built for the Colosseum Crypto World's Fair (Zcash Track); now being developed further in the **Colosseum Eternal** sprint.
 
 ---
 
@@ -75,10 +81,10 @@ This keeps complexity low while still demonstrating autonomous execution for the
 | Frontend           | React + Vite + Tailwind CSS         |
 | Backend + Agent    | Node.js + TypeScript + Express      |
 | Scheduling         | `node-cron`                         |
-| Zcash              | Viewing key + light client (mocked for public demo) |
-| Solana             | Metaplex / UMI intended for live minting; demo uses local proof records |
-| Database (development/test) | In-memory store for quick deterministic tests | 
-| Database (production) | PostgreSQL with unique source-transaction IDs and atomic mint claims |
+| Zcash              | Viewing key + zcashd RPC polling (live proven on regtest; mocked in public demo) |
+| Solana             | Metaplex / UMI live minting (proven on devnet); demo uses local proof records |
+| Database (explicit demo/development/test) | In-memory store; demo data is not durable |
+| Database (live production) | PostgreSQL with unique source-transaction IDs and atomic mint claims |
 
 ---
 
@@ -102,9 +108,10 @@ shieldgive/
 │   │   └── ...
 │   ├── package.json
 │   └── ...
-├── docs/
-│   └── SPEC.md             # Full product specification
-├── .env.example
+├── docs/                   # SPEC.md, LIVE_SETUP.md, SUBMISSION.md, DEMO_VIDEO_GUIDE.md
+├── live-proof/             # Executed live E2E proof: regtest Zcash → Solana devnet (LIVE_PROOF.md)
+├── metadata/               # NFT metadata JSON
+├── backend/.env.example
 └── README.md
 ```
 
@@ -121,8 +128,8 @@ shieldgive/
 ### 1. Clone & Install
 
 ```bash
-git clone https://github.com/wadezigh96/shieldgive.git
-cd shieldgive
+git clone https://github.com/wadezigh96/ShieldGive.git
+cd ShieldGive
 
 # Backend
 cd backend
@@ -141,6 +148,11 @@ Edit `backend/.env`:
 ```env
 PORT=3001
 POLL_INTERVAL_SECONDS=30
+# Explicit public demo only (in-memory, both chains mocked, no live minting):
+# SHIELDGIVE_DEMO_MODE=true
+# ZCASH_MODE=mock
+# SOLANA_MODE=mock
+# Live production instead requires DATABASE_URL and the live settings below.
 DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DATABASE
 DB_POOL_MAX=5
 ZCASH_MODE=live
@@ -185,7 +197,7 @@ The public gallery and receipt endpoints expose completed proof objects only. Th
 
 ## Durable Storage, Idempotency, and Recovery
 
-Production requires a PostgreSQL `DATABASE_URL`. The backend creates its initial tables on startup and **refuses to start in production without the database URL** instead of silently losing registrations and donations in process memory. In-memory storage is only for local development and tests. Keep a long-running Node.js backend for the polling agent; do not rely on a short-lived serverless request to keep a cron worker alive.
+Live production requires a PostgreSQL `DATABASE_URL`. The backend creates its initial tables on startup and **refuses to start in live production without the database URL** instead of silently losing registrations and donations in process memory. The only exception is an explicit public demo deployment: set `SHIELDGIVE_DEMO_MODE=true` together with `ZCASH_MODE=mock` and `SOLANA_MODE=mock`. That demo runs on in-memory storage (data is lost on restart), reports `demoMode: true` and `persistence: "memory"` from `/health` and `GET /api/agent/status`, and can only produce clearly mock proofs. Missing configuration alone never selects demo mode, and the demo flag does not unlock in-memory storage if either chain integration is live. Keep a long-running Node.js backend for the polling agent; do not rely on a short-lived serverless request to keep a cron worker alive.
 
 The database enforces a unique Zcash source transaction ID for each donation. Before calling the Solana minter, the worker must atomically claim the donation by changing its status from `validated` to `minting`; concurrent backend instances cannot both claim the same record. The NFT mint signature is stored privately alongside the mint address when confirmation succeeds.
 
@@ -249,7 +261,7 @@ DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/TEST_DATABASE npm run test:stora
 ## Roadmap
 
 **Now (Hackathon)**  
-Single demo campaign • Polling agent • Viewing-key verification (testnet/mock) • Metaplex mint
+Single demo campaign • Polling agent • Live E2E proof: Zcash regtest → Solana devnet ✅ • Metaplex mint (live)
 
 **Post-Hackathon**  
 Multi-campaign platform • Creator dashboard • Real-time detection (webhooks / light client events) • Production viewing-key management
@@ -258,6 +270,18 @@ Multi-campaign platform • Creator dashboard • Real-time detection (webhooks 
 Multi-chain NFT support • Native Zcash wallet integration • Conditional agent logic (milestones, tiers)
 
 ---
+
+
+
+Donation: 
+Zcash
+
+t1Tt3RewpRiUjBx1hbuDnECfYHrD4wswD1b
+
+Sol
+
+GN3GD3JGqE1B1H7SrA8ncu3YQgVgT8qRVYvKzE8pscvn
+
 
 ## License
 

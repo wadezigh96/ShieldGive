@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from "uuid";
 import { createHash, randomBytes } from "node:crypto";
 import { Pool, type PoolClient } from "pg";
+import { isExplicitDemoMode } from "./runtimeMode.js";
 import type {
   Campaign,
   DonorRegistration,
@@ -133,8 +134,10 @@ function logFromRow(row: DbRow): AgentLogEntry {
 
 /**
  * PostgreSQL is the durable production store. The in-memory adapter is kept
- * only for local development and deterministic tests. Production fails closed
- * when DATABASE_URL is missing; it never silently falls back to RAM.
+ * only for local development, deterministic tests, and an explicit public
+ * demo (SHIELDGIVE_DEMO_MODE=true with both chains mocked). Live production
+ * fails closed when DATABASE_URL is missing; it never silently falls back
+ * to RAM.
  */
 export class Storage {
   private initPromise?: Promise<void>;
@@ -167,8 +170,11 @@ export class Storage {
   private async initializeInternal(): Promise<void> {
     const connectionString = process.env.DATABASE_URL;
     if (!connectionString) {
-      if (process.env.NODE_ENV === "production") {
-        throw new Error("DATABASE_URL is required in production; refusing in-memory storage");
+      if (process.env.NODE_ENV === "production" && !isExplicitDemoMode()) {
+        throw new Error(
+          "DATABASE_URL is required in production; refusing in-memory storage " +
+            "(explicit demo only: SHIELDGIVE_DEMO_MODE=true with ZCASH_MODE=mock and SOLANA_MODE=mock)",
+        );
       }
       this.mode = "memory";
       return;

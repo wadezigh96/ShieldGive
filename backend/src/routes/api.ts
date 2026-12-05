@@ -6,6 +6,7 @@ import { storage } from "../services/storage.js";
 import { zcashWatcher } from "../services/zcashWatcher.js";
 import { processIncomingTx } from "../agent/pipeline.js";
 import { solanaMinter } from "../services/solanaMinter.js";
+import { isExplicitDemoMode } from "../services/runtimeMode.js";
 
 const router = Router();
 
@@ -242,6 +243,11 @@ router.get("/agent/status", asyncHandler(async (_req, res) => {
     data: {
       mockZcash: zcashWatcher.isMockMode(),
       mockSolana: solanaMinter.isMockMode(),
+      demoMode: isExplicitDemoMode(),
+      simulationEnabled:
+        zcashWatcher.isMockMode() &&
+        solanaMinter.isMockMode() &&
+        (process.env.NODE_ENV !== "production" || isExplicitDemoMode()),
       liveSolanaMintEnabled: solanaMinter.isLiveMintEnabled(),
       persistence: storageMode,
       reconciliationRequired,
@@ -267,7 +273,7 @@ const simulateSchema = z.object({
 
 router.post("/agent/simulate", asyncHandler(async (req, res) => {
   if (
-    process.env.NODE_ENV === "production" ||
+    (process.env.NODE_ENV === "production" && !isExplicitDemoMode()) ||
     !zcashWatcher.isMockMode() ||
     !solanaMinter.isMockMode()
   ) {

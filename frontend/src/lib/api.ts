@@ -35,6 +35,8 @@ export interface AgentStatus {
   totalDonations: number; registeredDonors: number; backendConnected: boolean;
   mode: "LIVE_BACKEND" | "DEMO_LOCAL";
   persistence?: "memory" | "postgres";
+  demoMode?: boolean;
+  simulationEnabled?: boolean;
   reconciliationRequired?: number;
   totalRaisedZEC?: number;
   liveSolanaMintEnabled?: boolean;

@@ -32,6 +32,29 @@ import bs58 from "bs58";
   });
   assert.equal(blockedMint.success, false, "production must not report a mock mint as successful");
   assert.match(blockedMint.error || "", /Production mock minting is blocked/);
+
+  // An explicit demo deployment (both chains explicitly mocked) may run on
+  // in-memory storage in production; it must never be mistaken for live mode.
+  process.env.SHIELDGIVE_DEMO_MODE = "true";
+  const demoStorage = new Storage();
+  await demoStorage.initialize();
+  assert.equal(await demoStorage.getStorageMode(), "memory");
+  await demoStorage.close();
+  const demoMint = await solanaMinter.mintDonationProof({
+    recipientWallet: "So11111111111111111111111111111111111111112",
+    amountZEC: 0.1,
+    donationId: "explicit-demo-test",
+    txId: "explicit-demo-tx",
+  });
+  assert.equal(demoMint.success, true, "explicit demo mode may produce a clearly mock proof");
+  assert.match(demoMint.mintAddress || "", /^mint_/);
+
+  // The demo flag alone must not unlock RAM storage for a live integration.
+  process.env.SOLANA_MODE = "live";
+  const liveWithDemoFlag = new Storage();
+  await assert.rejects(liveWithDemoFlag.initialize(), /DATABASE_URL is required in production/);
+  process.env.SOLANA_MODE = "mock";
+  delete process.env.SHIELDGIVE_DEMO_MODE;
   process.env.NODE_ENV = "test";
 
   // Use a real Ed25519 keypair so this test covers the wallet ownership challenge,
@@ -218,6 +241,28 @@ import bs58 from "bs58";
     assert.equal(JSON.stringify(logs).includes(wallet), false);
     assert.equal(JSON.stringify(logs).includes("private-zcash-tx-id"), false);
     assert.equal(JSON.stringify(logs).includes("private-solana-signature"), false);
+
+    // Explicit demo mode is labeled as such and may simulate; live production may not.
+    process.env.SHIELDGIVE_DEMO_MODE = "true";
+    try {
+      const statusResponse = await fetch(`${base}/agent/status`);
+      const statusJson = await statusResponse.json() as {
+        data: { demoMode: boolean; mockZcash: boolean; mockSolana: boolean; persistence: string };
+      };
+      assert.equal(statusJson.data.demoMode, true);
+      assert.equal(statusJson.data.mockZcash, true);
+      assert.equal(statusJson.data.mockSolana, true);
+      assert.equal(statusJson.data.persistence, "memory");
+
+      const demoSimulation = await fetch(`${base}/agent/simulate`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ amountZEC: 0.1, memo: donor.paymentMemo }),
+      });
+      assert.equal(demoSimulation.status, 201, "explicit demo mode may simulate a mock donation");
+    } finally {
+      delete process.env.SHIELDGIVE_DEMO_MODE;
+    }
 
     console.log("SHIELDGIVE PRODUCTION API SAFETY + SIGNED WALLET ACCESS: PASS");
   } finally {

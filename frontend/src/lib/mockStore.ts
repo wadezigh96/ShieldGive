@@ -39,7 +39,7 @@ export const mockStore = {
   getDonors(): DonorRegistration[] { state=loadState(); return [...state.donors]; },
   getDonations(): DetectedDonation[] { state=loadState(); return [...state.donations].sort((a,b)=>new Date(b.detectedAt || 0).getTime()-new Date(a.detectedAt || 0).getTime()); },
   getAgentLogs(limit=50): AgentLogEntry[] { state=loadState(); return state.logs.slice(0,limit); },
-  getAgentStatus(): AgentStatus { state=loadState(); return { mockZcash:true,mockSolana:true,pollIntervalSeconds:30,totalDonations:state.donations.length,registeredDonors:state.donors.length,backendConnected:false,mode:"DEMO_LOCAL" }; },
+  getAgentStatus(): AgentStatus { state=loadState(); return { mockZcash:true,mockSolana:true,pollIntervalSeconds:30,totalDonations:state.donations.length,registeredDonors:state.donors.length,backendConnected:false,mode:"DEMO_LOCAL",demoMode:true,simulationEnabled:false,persistence:"memory" }; },
   async simulateDonation(amountZEC:number, memo?:string):Promise<{txId:string;amountZEC:number;message:string}> {
     state=loadState();
     const txId=`mock_tx_${Date.now()}_${Math.random().toString(36).slice(2,8)}`;

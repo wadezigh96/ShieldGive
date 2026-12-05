@@ -1,4 +1,5 @@
 import { storage } from "./storage.js";
+import { isMockZcashMode } from "./runtimeMode.js";
 
 export interface IncomingShieldedTx {
   txId: string;
@@ -62,11 +63,7 @@ export class ZcashWatcher {
   private mockMode: boolean;
 
   constructor() {
-    this.mockMode =
-      process.env.ZCASH_MODE === "mock" ||
-      !process.env.ZCASH_RPC_URL ||
-      !process.env.CAMPAIGN_SHIELDED_ADDRESS ||
-      process.env.CAMPAIGN_SHIELDED_ADDRESS.startsWith("zs1demo");
+    this.mockMode = isMockZcashMode();
   }
 
   isMockMode(): boolean {

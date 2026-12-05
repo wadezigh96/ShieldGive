@@ -50,7 +50,8 @@ export default function AgentDashboard() {
     }
   }
 
-  const simulationEnabled = !!status?.mockZcash && !!status?.mockSolana;
+  const simulationEnabled =
+    status?.simulationEnabled ?? (!!status?.mockZcash && !!status?.mockSolana);
 
   const levelColor: Record<AgentLogEntry["level"], string> = {
     info: "text-slate-400",
@@ -66,7 +67,11 @@ export default function AgentDashboard() {
           <h1 className="text-2xl font-bold text-white">Agent Dashboard</h1>
           {status && (
             <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold tracking-wide text-amber-300">
-              {status.mode === "LIVE_BACKEND" ? "BACKEND CONNECTED" : "DEMO MODE"}
+              {status.demoMode
+                ? "DEMO MODE"
+                : status.mode === "LIVE_BACKEND"
+                  ? "BACKEND CONNECTED"
+                  : "DEMO MODE"}
             </span>
           )}
         </div>

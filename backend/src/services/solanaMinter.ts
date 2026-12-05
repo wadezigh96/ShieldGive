@@ -1,4 +1,5 @@
 import { storage } from "./storage.js";
+import { isExplicitDemoMode, isMockSolanaMode } from "./runtimeMode.js";
 import type { MintResult } from "../types/index.js";
 import { createUmi } from "@metaplex-foundation/umi-bundle-defaults";
 import { createNft, mplTokenMetadata } from "@metaplex-foundation/mpl-token-metadata";
@@ -19,10 +20,7 @@ export class SolanaMinter {
   private mockMode: boolean;
 
   constructor() {
-    this.mockMode =
-      process.env.SOLANA_MODE === "mock" ||
-      !process.env.SOLANA_PRIVATE_KEY ||
-      process.env.SOLANA_PRIVATE_KEY === "mock";
+    this.mockMode = isMockSolanaMode();
   }
 
   isMockMode(): boolean { return this.mockMode; }
@@ -44,8 +42,9 @@ export class SolanaMinter {
       recipientWallet, amountZEC, donationId,
     });
 
-    // Never mint a fake proof in production, even when a secret is missing.
-    if (process.env.NODE_ENV === "production" && this.mockMode) {
+    // Never mint a fake proof in live production, even when a secret is
+    // missing. An explicit demo may mint a clearly mock proof (mint_…).
+    if (process.env.NODE_ENV === "production" && this.mockMode && !isExplicitDemoMode()) {
       const error = "Production mock minting is blocked; configure a live Solana mint authority";
       await storage.addAgentLog("error", error, { donationId, txId });
       return { success: false, error, outcomeUnknown: false };

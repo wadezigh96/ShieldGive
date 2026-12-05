@@ -6,6 +6,7 @@ import { startAgent } from "./agent/scheduler.js";
 import { storage } from "./services/storage.js";
 import { zcashWatcher } from "./services/zcashWatcher.js";
 import { solanaMinter } from "./services/solanaMinter.js";
+import { isExplicitDemoMode } from "./services/runtimeMode.js";
 
 const app = express();
 const PORT = Number.parseInt(process.env.PORT || "3001", 10);
@@ -16,7 +17,12 @@ app.use(express.json({ limit: "32kb" }));
 app.get("/health", async (_req, res) => {
   try {
     const persistence = await storage.getStorageMode();
-    res.json({ status: "ok", service: "shieldgive-backend", persistence });
+    res.json({
+      status: "ok",
+      service: "shieldgive-backend",
+      persistence,
+      demoMode: isExplicitDemoMode(),
+    });
   } catch {
     res.status(503).json({ status: "not-ready", service: "shieldgive-backend" });
   }
@@ -30,6 +36,16 @@ app.use((_req, res) => {
 
 function validateProductionConfiguration(): void {
   if (process.env.NODE_ENV !== "production") return;
+
+  // Explicit public demo: both chains mocked, in-memory storage, no live
+  // minting. Anything else is live production and must fail closed below.
+  if (isExplicitDemoMode()) return;
+  if (process.env.SHIELDGIVE_DEMO_MODE === "true") {
+    throw new Error(
+      "SHIELDGIVE_DEMO_MODE=true requires ZCASH_MODE=mock and SOLANA_MODE=mock; " +
+        "refusing to start a partially live demo",
+    );
+  }
 
   const problems: string[] = [];
   if (zcashWatcher.isMockMode()) {
@@ -87,6 +103,7 @@ async function main(): Promise<void> {
   await storage.initialize();
   await storage.addAgentLog("info", "Backend storage initialized", {
     persistence: await storage.getStorageMode(),
+    demoMode: isExplicitDemoMode(),
     liveZcash: !zcashWatcher.isMockMode(),
     liveSolana: !solanaMinter.isMockMode(),
   });
