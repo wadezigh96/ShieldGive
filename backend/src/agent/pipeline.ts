@@ -41,22 +41,24 @@ async function processIncomingTxInternal(tx: IncomingShieldedTx): Promise<void> 
     ? storage.getDonors().find((d) => d.id === donorId)
     : undefined;
 
-  const existingDonation = storage.findDonationByTxId(tx.txId);
-  const donation = existingDonation ?? storage.addDonation({
-    txId: tx.txId,
-    amountZEC: tx.amountZEC,
-    detectedAt: tx.receivedAt || new Date().toISOString(),
-    status: "pending",
-    solanaWallet: donor?.solanaWallet,
-  });
-
-  if (existingDonation) {
-    storage.addAgentLog("info", "Retrying existing donation record", {
-      txId: tx.txId,
-      donationId: donation.id,
-      status: donation.status,
-    });
-  }
+  // Dedupe: a failed tx is retried on every tick, but it must update the
+  // existing record instead of appending a new one (previously the list grew
+  // by one failed record per tick for the same txid).
+  const existing = storage.findDonationByTxId(tx.txId);
+  const donation = existing
+    ? storage.updateDonation(existing.id, {
+        detectedAt: tx.receivedAt || new Date().toISOString(),
+        status: "pending",
+        solanaWallet: donor?.solanaWallet,
+        error: undefined,
+      }) ?? existing
+    : storage.addDonation({
+        txId: tx.txId,
+        amountZEC: tx.amountZEC,
+        detectedAt: tx.receivedAt || new Date().toISOString(),
+        status: "pending",
+        solanaWallet: donor?.solanaWallet,
+      });
 
   if (!donor) {
     storage.updateDonation(donation.id, {
@@ -83,6 +85,14 @@ async function processIncomingTxInternal(tx: IncomingShieldedTx): Promise<void> 
       amountZEC: tx.amountZEC,
     });
     return;
+  }
+
+  if (existing) {
+    storage.addAgentLog("info", "Retrying existing donation record", {
+      txId: tx.txId,
+      donationId: donation.id,
+      status: donation.status,
+    });
   }
 
   const crossL1Receipt = createCrossL1Receipt({

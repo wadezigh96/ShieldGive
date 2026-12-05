@@ -6,6 +6,10 @@ import type {
   AgentLogEntry,
 } from "../types/index.js";
 
+/**
+ * Simple in-memory store for the MVP demo.
+ * Replace with a real database (Postgres / SQLite) for production.
+ */
 class Storage {
   private campaign: Campaign;
   private donors: Map<string, DonorRegistration> = new Map();
@@ -34,10 +38,15 @@ class Storage {
 
   registerDonor(solanaWallet: string, note?: string): DonorRegistration {
     const normalized = solanaWallet.trim();
-    if (!normalized) throw new Error("Solana wallet address is required");
+    if (!normalized) {
+      throw new Error("Solana wallet address is required");
+    }
 
+    // Simple uniqueness by wallet
     for (const existing of this.donors.values()) {
-      if (existing.solanaWallet === normalized) return existing;
+      if (existing.solanaWallet === normalized) {
+        return existing;
+      }
     }
 
     const id = uuidv4();
@@ -58,14 +67,18 @@ class Storage {
 
   findDonorByWallet(wallet: string): DonorRegistration | undefined {
     const normalized = wallet.trim();
-    return Array.from(this.donors.values()).find((d) => d.solanaWallet === normalized);
+    return Array.from(this.donors.values()).find(
+      (d) => d.solanaWallet === normalized
+    );
   }
 
+  /** Returns the most recent registered donor (demo heuristic). */
   getLatestDonor(): DonorRegistration | undefined {
     const all = this.getDonors();
     if (all.length === 0) return undefined;
     return all.sort(
-      (a, b) => new Date(b.registeredAt).getTime() - new Date(a.registeredAt).getTime()
+      (a, b) =>
+        new Date(b.registeredAt).getTime() - new Date(a.registeredAt).getTime()
     )[0];
   }
 
@@ -78,16 +91,18 @@ class Storage {
   }
 
   addDonation(donation: Omit<DetectedDonation, "id">): DetectedDonation {
-    const full: DetectedDonation = { id: uuidv4(), ...donation };
+    const full: DetectedDonation = {
+      id: uuidv4(),
+      ...donation,
+    };
     this.donations.set(full.id, full);
     return full;
   }
 
-  findDonationByTxId(txId: string): DetectedDonation | undefined {
-    return Array.from(this.donations.values()).find((donation) => donation.txId === txId);
-  }
-
-  updateDonation(id: string, patch: Partial<DetectedDonation>): DetectedDonation | null {
+  updateDonation(
+    id: string,
+    patch: Partial<DetectedDonation>
+  ): DetectedDonation | null {
     const existing = this.donations.get(id);
     if (!existing) return null;
     const updated = { ...existing, ...patch };
@@ -97,8 +112,14 @@ class Storage {
 
   getDonations(): DetectedDonation[] {
     return Array.from(this.donations.values()).sort(
-      (a, b) => new Date(b.detectedAt).getTime() - new Date(a.detectedAt).getTime()
+      (a, b) =>
+        new Date(b.detectedAt).getTime() - new Date(a.detectedAt).getTime()
     );
+  }
+
+  /** Find the (single) donation record for a tx, if one already exists. */
+  findDonationByTxId(txId: string): DetectedDonation | undefined {
+    return Array.from(this.donations.values()).find((d) => d.txId === txId);
   }
 
   recordRaised(amountZEC: number): void {
@@ -120,7 +141,10 @@ class Storage {
       meta,
     };
     this.agentLogs.unshift(entry);
-    if (this.agentLogs.length > 200) this.agentLogs = this.agentLogs.slice(0, 200);
+    // Keep last 200 entries for demo
+    if (this.agentLogs.length > 200) {
+      this.agentLogs = this.agentLogs.slice(0, 200);
+    }
     return entry;
   }
 
