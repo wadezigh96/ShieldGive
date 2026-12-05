@@ -84,6 +84,14 @@ async function processIncomingTxInternal(tx: IncomingShieldedTx): Promise<void> 
     return;
   }
 
+  if (existing) {
+    storage.addAgentLog("info", "Retrying existing donation record", {
+      txId: tx.txId,
+      donationId: donation.id,
+      status: donation.status,
+    });
+  }
+
   const crossL1Receipt = createCrossL1Receipt({
     sourceTxId: tx.txId,
     donationId: donation.id,
