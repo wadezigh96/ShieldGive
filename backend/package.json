@@ -7,9 +7,22 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:mock-e2e": "tsx test/mock-e2e.ts",
+    "test:zcash-readonly": "tsx test/zcash-readonly.ts",
+    "test:zcash-mock-rpc": "tsx test/zcash-mock-rpc-e2e.ts",
+    "test:solana-devnet-preflight": "tsx test/solana-devnet-preflight.ts",
+    "test:zcash-to-solana-devnet-e2e": "tsx test/zcash-to-solana-devnet-e2e.ts",
+    "test:production-api-safety": "tsx test/production-api-safety.ts"
   },
-  "keywords": ["zcash","solana","nft","privacy","donation","metaplex"],
+  "keywords": [
+    "zcash",
+    "solana",
+    "nft",
+    "donation",
+    "privacy",
+    "metaplex"
+  ],
   "author": "ShieldGive Team",
   "license": "MIT",
   "dependencies": {
@@ -34,5 +47,7 @@
     "tsx": "^4.19.0",
     "typescript": "^5.5.4"
   },
-  "engines": {"node": ">=20"}
+  "engines": {
+    "node": ">=20"
+  }
 }

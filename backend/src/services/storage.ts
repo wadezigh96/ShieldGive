@@ -49,13 +49,15 @@ class Storage {
       }
     }
 
+    const id = uuidv4();
     const registration: DonorRegistration = {
-      id: uuidv4(),
+      id,
       solanaWallet: normalized,
       registeredAt: new Date().toISOString(),
       note,
+      paymentMemo: `ShieldGive donor=${id}`,
     };
-    this.donors.set(registration.id, registration);
+    this.donors.set(id, registration);
     return registration;
   }
 
